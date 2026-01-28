@@ -1,0 +1,2830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mingle — Find Your Next Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --cream: #FDF8F3;
+      --warm-white: #FFFBF7;
+      --peach: #FFE5D9;
+      --coral: #FF8A7A;
+      --coral-dark: #E6776A;
+      --sage: #B8C9A3;
+      --sage-dark: #9AB585;
+      --sky: #A8D4E6;
+      --lavender: #D4C5E2;
+      --charcoal: #2D2D2D;
+      --gray: #6B6B6B;
+      --light-gray: #E8E4E0;
+      --shadow: rgba(45, 45, 45, 0.08);
+      --shadow-lg: rgba(45, 45, 45, 0.12);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--charcoal);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+    }
+
+    /* App Container */
+    .app {
+      max-width: 430px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--warm-white);
+      position: relative;
+      box-shadow: 0 0 60px var(--shadow);
+    }
+
+    /* Header */
+    .header {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--warm-white);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--light-gray);
+    }
+
+    .logo {
+      font-family: 'Fraunces', serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--coral);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--coral) 0%, var(--peach) 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .profile-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--peach);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .profile-btn:hover {
+      transform: scale(1.05);
+      border-color: var(--coral);
+    }
+
+    .profile-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      padding: 12px 20px;
+      background: var(--peach);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--sage-dark);
+      animation: pulse 2s infinite;
+    }
+
+    .status-indicator.offline {
+      background: var(--gray);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.1); }
+    }
+
+    .status-text {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .availability-toggle {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--warm-white);
+      color: var(--gray);
+    }
+
+    .mode-btn.active {
+      background: var(--charcoal);
+      color: white;
+    }
+
+    .mode-btn:hover:not(.active) {
+      background: white;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      padding: 0 20px;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray);
+      cursor: pointer;
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+
+    .nav-tab.active {
+      background: var(--charcoal);
+      color: white;
+    }
+
+    .nav-tab:hover:not(.active) {
+      background: var(--light-gray);
+    }
+
+    /* Main Content */
+    .main-content {
+      padding: 16px 20px;
+      padding-bottom: 100px;
+    }
+
+    /* Map Section */
+    .map-section {
+      display: none;
+    }
+
+    .map-section.active {
+      display: block;
+    }
+
+    .map-container {
+      height: 280px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-legend {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--gray);
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.coffee { background: var(--coral); }
+    .legend-dot.meal { background: var(--sage); }
+    .legend-dot.study { background: var(--sky); }
+
+    .matches-title {
+      font-size: 18px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .match-count {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray);
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* Match Cards in Map View */
+    .map-matches {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scroll-snap-type: x mandatory;
+    }
+
+    .map-match-card {
+      min-width: 140px;
+      background: white;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 2px 12px var(--shadow);
+      scroll-snap-align: start;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .map-match-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px var(--shadow-lg);
+    }
+
+    .map-match-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      margin: 0 auto 8px;
+      overflow: hidden;
+      border: 3px solid var(--peach);
+    }
+
+    .map-match-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .map-match-name {
+      font-weight: 600;
+      font-size: 14px;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .map-match-info {
+      font-size: 11px;
+      color: var(--gray);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .map-match-mode {
+      display: flex;
+      justify-content: center;
+    }
+
+    .mode-badge {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .mode-badge.coffee {
+      background: var(--peach);
+      color: var(--coral-dark);
+    }
+
+    .mode-badge.meal {
+      background: #E8F5E0;
+      color: var(--sage-dark);
+    }
+
+    .mode-badge.study {
+      background: #E0F0F7;
+      color: #5A9AB8;
+    }
+
+    /* Swipe Section */
+    .swipe-section {
+      display: none;
+    }
+
+    .swipe-section.active {
+      display: block;
+    }
+
+    .swipe-container {
+      position: relative;
+      height: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .swipe-card {
+      position: absolute;
+      width: 100%;
+      max-width: 340px;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 8px 40px var(--shadow-lg);
+      overflow: hidden;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      cursor: grab;
+    }
+
+    .swipe-card:active {
+      cursor: grabbing;
+    }
+
+    .swipe-card.swiping-left {
+      transform: translateX(-120%) rotate(-15deg);
+      opacity: 0;
+    }
+
+    .swipe-card.swiping-right {
+      transform: translateX(120%) rotate(15deg);
+      opacity: 0;
+    }
+
+    .swipe-card-image {
+      height: 240px;
+      background: var(--light-gray);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .swipe-card-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .swipe-card-mode {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+    }
+
+    .swipe-card-content {
+      padding: 20px;
+    }
+
+    .swipe-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .swipe-card-name {
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .swipe-card-distance {
+      font-size: 13px;
+      color: var(--gray);
+      background: var(--light-gray);
+      padding: 4px 10px;
+      border-radius: 12px;
+    }
+
+    .swipe-card-background {
+      font-size: 14px;
+      color: var(--gray);
+      margin-bottom: 12px;
+    }
+
+    .swipe-card-bio {
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      color: var(--charcoal);
+    }
+
+    .swipe-card-interests {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .interest-tag {
+      padding: 4px 10px;
+      background: var(--cream);
+      border-radius: 12px;
+      font-size: 12px;
+      color: var(--charcoal);
+    }
+
+    .swipe-card-project {
+      padding: 12px;
+      background: var(--cream);
+      border-radius: 12px;
+      font-size: 13px;
+    }
+
+    .project-label {
+      font-weight: 600;
+      color: var(--coral);
+      margin-bottom: 4px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .swipe-actions {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .swipe-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 15px var(--shadow);
+    }
+
+    .swipe-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .swipe-btn:active {
+      transform: scale(0.95);
+    }
+
+    .swipe-btn.pass {
+      background: white;
+      color: var(--gray);
+    }
+
+    .swipe-btn.like {
+      background: linear-gradient(135deg, var(--coral) 0%, #FF9B8E 100%);
+      color: white;
+    }
+
+    /* List Section */
+    .list-section {
+      display: none;
+    }
+
+    .list-section.active {
+      display: block;
+    }
+
+    .list-filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border: 1px solid var(--light-gray);
+      border-radius: 20px;
+      background: white;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: var(--charcoal);
+      color: white;
+      border-color: var(--charcoal);
+    }
+
+    .list-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .list-card {
+      background: white;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      box-shadow: 0 2px 12px var(--shadow);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .list-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px var(--shadow-lg);
+    }
+
+    .list-card-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .list-card-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .list-card-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .list-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 4px;
+    }
+
+    .list-card-name {
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .list-card-distance {
+      font-size: 12px;
+      color: var(--gray);
+    }
+
+    .list-card-info {
+      font-size: 13px;
+      color: var(--gray);
+      margin-bottom: 6px;
+    }
+
+    .list-card-interests {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .list-card-interests .interest-tag {
+      font-size: 11px;
+      padding: 3px 8px;
+    }
+
+    .match-score {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--coral);
+      font-weight: 500;
+      margin-top: 6px;
+    }
+
+    /* Profile Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--warm-white);
+      border-radius: 24px;
+      max-width: 400px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: modalIn 0.3s ease;
+    }
+
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .modal-header {
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--light-gray);
+    }
+
+    .modal-title {
+      font-size: 20px;
+    }
+
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--light-gray);
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .modal-close:hover {
+      background: var(--peach);
+    }
+
+    .modal-content {
+      padding: 20px;
+    }
+
+    .profile-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray);
+    }
+
+    .form-input {
+      padding: 12px 16px;
+      border: 1px solid var(--light-gray);
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--coral);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .interests-input {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .interest-checkbox {
+      display: none;
+    }
+
+    .interest-label {
+      padding: 8px 14px;
+      background: white;
+      border: 1px solid var(--light-gray);
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .interest-checkbox:checked + .interest-label {
+      background: var(--coral);
+      color: white;
+      border-color: var(--coral);
+    }
+
+    .save-btn {
+      padding: 14px;
+      background: linear-gradient(135deg, var(--coral) 0%, #FF9B8E 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      margin-top: 8px;
+    }
+
+    .save-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(255, 138, 122, 0.4);
+    }
+
+    /* Match Animation */
+    .match-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, var(--coral) 0%, var(--peach) 100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1001;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .match-overlay.active {
+      display: flex;
+      animation: matchIn 0.5s ease;
+    }
+
+    @keyframes matchIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .match-title {
+      font-family: 'Fraunces', serif;
+      font-size: 36px;
+      color: white;
+      text-align: center;
+      animation: bounceIn 0.6s ease 0.2s both;
+    }
+
+    @keyframes bounceIn {
+      0% { transform: scale(0); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .match-avatars {
+      display: flex;
+      gap: -20px;
+      animation: fadeInUp 0.5s ease 0.4s both;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .match-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 4px solid white;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+
+    .match-avatar:last-child {
+      margin-left: -30px;
+    }
+
+    .match-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .match-message {
+      color: white;
+      font-size: 16px;
+      text-align: center;
+      max-width: 280px;
+      animation: fadeInUp 0.5s ease 0.6s both;
+    }
+
+    .match-actions {
+      display: flex;
+      gap: 12px;
+      animation: fadeInUp 0.5s ease 0.8s both;
+    }
+
+    .match-btn {
+      padding: 14px 28px;
+      border-radius: 25px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .match-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .match-btn.primary {
+      background: white;
+      color: var(--coral);
+      border: none;
+    }
+
+    .match-btn.secondary {
+      background: transparent;
+      color: white;
+      border: 2px solid white;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+    }
+
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+
+    .empty-title {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .empty-text {
+      color: var(--gray);
+      font-size: 14px;
+    }
+
+    /* Custom Map Markers */
+    .custom-marker {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .custom-marker:hover {
+      transform: scale(1.15);
+    }
+
+    .custom-marker img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .custom-marker.you {
+      border-color: var(--coral);
+      box-shadow: 0 0 0 3px rgba(255, 138, 122, 0.3);
+    }
+
+    /* Leaflet popup customization */
+    .leaflet-popup-content-wrapper {
+      border-radius: 16px;
+      padding: 0;
+    }
+
+    .leaflet-popup-content {
+      margin: 12px;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .popup-content {
+      text-align: center;
+    }
+
+    .popup-name {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .popup-info {
+      font-size: 12px;
+      color: var(--gray);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--light-gray);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gray);
+    }
+
+    /* Messages Tab Indicator */
+    .nav-tab .badge {
+      background: var(--coral);
+      color: white;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      margin-left: 4px;
+      animation: badgePulse 2s infinite;
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    /* Messages Section */
+    .messages-section {
+      display: none;
+    }
+
+    .messages-section.active {
+      display: block;
+    }
+
+    .matches-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .match-chat-card {
+      background: white;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      box-shadow: 0 2px 12px var(--shadow);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+
+    .match-chat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px var(--shadow-lg);
+    }
+
+    .match-chat-card.unread {
+      border-left: 3px solid var(--coral);
+    }
+
+    .match-chat-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .match-chat-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .online-indicator {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 12px;
+      height: 12px;
+      background: var(--sage-dark);
+      border: 2px solid white;
+      border-radius: 50%;
+    }
+
+    .match-chat-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .match-chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .match-chat-name {
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .match-chat-time {
+      font-size: 11px;
+      color: var(--gray);
+    }
+
+    .match-chat-preview {
+      font-size: 13px;
+      color: var(--gray);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .match-chat-preview.unread {
+      color: var(--charcoal);
+      font-weight: 500;
+    }
+
+    .unread-badge {
+      width: 20px;
+      height: 20px;
+      background: var(--coral);
+      color: white;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Chat Modal */
+    .chat-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--warm-white);
+      z-index: 1002;
+      display: none;
+      flex-direction: column;
+    }
+
+    .chat-modal.active {
+      display: flex;
+      animation: slideInRight 0.3s ease;
+    }
+
+    @keyframes slideInRight {
+      from {
+        transform: translateX(100%);
+      }
+      to {
+        transform: translateX(0);
+      }
+    }
+
+    .chat-header {
+      padding: 16px 20px;
+      background: white;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--light-gray);
+      box-shadow: 0 2px 10px var(--shadow);
+    }
+
+    .chat-back-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: var(--light-gray);
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .chat-back-btn:hover {
+      background: var(--peach);
+    }
+
+    .chat-user-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-user-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      overflow: hidden;
+    }
+
+    .chat-user-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .chat-user-details {
+      flex: 1;
+    }
+
+    .chat-user-name {
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .chat-user-status {
+      font-size: 12px;
+      color: var(--sage-dark);
+    }
+
+    .chat-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-action-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: var(--cream);
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.2s;
+    }
+
+    .chat-action-btn:hover {
+      background: var(--peach);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-date-divider {
+      text-align: center;
+      font-size: 12px;
+      color: var(--gray);
+      margin: 8px 0;
+    }
+
+    .chat-date-divider span {
+      background: var(--cream);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+
+    .message {
+      max-width: 80%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .message.sent {
+      align-self: flex-end;
+    }
+
+    .message.received {
+      align-self: flex-start;
+    }
+
+    .message-bubble {
+      padding: 12px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .message.sent .message-bubble {
+      background: linear-gradient(135deg, var(--coral) 0%, #FF9B8E 100%);
+      color: white;
+      border-bottom-right-radius: 6px;
+    }
+
+    .message.received .message-bubble {
+      background: white;
+      color: var(--charcoal);
+      border-bottom-left-radius: 6px;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .message-time {
+      font-size: 10px;
+      color: var(--gray);
+      padding: 0 8px;
+    }
+
+    .message.sent .message-time {
+      text-align: right;
+    }
+
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px;
+      background: white;
+      border-radius: 20px;
+      width: fit-content;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      background: var(--gray);
+      border-radius: 50%;
+      animation: typingBounce 1.4s infinite;
+    }
+
+    .typing-indicator span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-indicator span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-4px); }
+    }
+
+    .chat-input-container {
+      padding: 16px 20px;
+      background: white;
+      border-top: 1px solid var(--light-gray);
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .chat-input-wrapper {
+      flex: 1;
+      background: var(--cream);
+      border-radius: 24px;
+      padding: 4px;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .chat-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 10px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      resize: none;
+      max-height: 100px;
+      line-height: 1.4;
+    }
+
+    .chat-input:focus {
+      outline: none;
+    }
+
+    .chat-input::placeholder {
+      color: var(--gray);
+    }
+
+    .emoji-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 20px;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+
+    .emoji-btn:hover {
+      opacity: 1;
+    }
+
+    .send-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, var(--coral) 0%, #FF9B8E 100%);
+      color: white;
+      cursor: pointer;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 15px rgba(255, 138, 122, 0.4);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Push Notifications */
+    .notification-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      left: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .notification {
+      background: white;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      animation: notificationIn 0.4s ease;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.2s;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .notification:hover {
+      transform: translateY(-2px);
+    }
+
+    .notification.hiding {
+      animation: notificationOut 0.3s ease forwards;
+    }
+
+    @keyframes notificationIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes notificationOut {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      to {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
+      }
+    }
+
+    .notification-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .notification-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .notification-icon.match-icon {
+      background: linear-gradient(135deg, var(--coral) 0%, var(--peach) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .notification-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notification-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .notification-body {
+      font-size: 13px;
+      color: var(--gray);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notification-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: var(--light-gray);
+      cursor: pointer;
+      font-size: 14px;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .notification-close:hover {
+      background: var(--peach);
+    }
+
+    .notification-time {
+      font-size: 11px;
+      color: var(--gray);
+      margin-top: 2px;
+    }
+
+    /* Empty matches state */
+    .empty-matches {
+      text-align: center;
+      padding: 60px 20px;
+    }
+
+    .empty-matches-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+
+    .empty-matches-title {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .empty-matches-text {
+      color: var(--gray);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .start-swiping-btn {
+      padding: 12px 24px;
+      background: linear-gradient(135deg, var(--coral) 0%, #FF9B8E 100%);
+      color: white;
+      border: none;
+      border-radius: 25px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .start-swiping-btn:hover {
+      transform: scale(1.05);
+    }
+
+    /* Quick replies */
+    .quick-replies {
+      display: flex;
+      gap: 8px;
+      padding: 12px 20px;
+      overflow-x: auto;
+      background: var(--cream);
+    }
+
+    .quick-reply {
+      padding: 8px 16px;
+      background: white;
+      border: 1px solid var(--light-gray);
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .quick-reply:hover {
+      background: var(--peach);
+      border-color: var(--peach);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">☕</div>
+        Mingle
+      </div>
+      <button class="profile-btn" onclick="openProfileModal()">
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face" alt="Your profile">
+      </button>
+    </header>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <div class="status-left">
+        <div class="status-indicator" id="statusIndicator"></div>
+        <span class="status-text" id="statusText">You're visible</span>
+      </div>
+      <div class="availability-toggle">
+        <button class="mode-btn active" data-mode="coffee" onclick="setMode('coffee')">☕</button>
+        <button class="mode-btn" data-mode="meal" onclick="setMode('meal')">🍜</button>
+        <button class="mode-btn" data-mode="study" onclick="setMode('study')">📚</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="map" onclick="switchTab('map')">🗺️ Map</button>
+      <button class="nav-tab" data-tab="swipe" onclick="switchTab('swipe')">💫 Discover</button>
+      <button class="nav-tab" data-tab="list" onclick="switchTab('list')">📋 List</button>
+      <button class="nav-tab" data-tab="messages" onclick="switchTab('messages')">💬 <span id="messagesTabLabel">Chats</span></button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Map Section -->
+      <section class="map-section active" id="mapSection">
+        <div class="map-container">
+          <div id="map"></div>
+        </div>
+        <div class="map-legend">
+          <div class="legend-item">
+            <div class="legend-dot coffee"></div>
+            <span>Coffee</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot meal"></div>
+            <span>Meal</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot study"></div>
+            <span>Study Break</span>
+          </div>
+        </div>
+        <h2 class="matches-title">
+          Top Matches
+          <span class="match-count" id="matchCount">(5 nearby)</span>
+        </h2>
+        <div class="map-matches" id="mapMatches">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Swipe Section -->
+      <section class="swipe-section" id="swipeSection">
+        <div class="swipe-container" id="swipeContainer">
+          <!-- Cards populated by JS -->
+        </div>
+        <div class="swipe-actions">
+          <button class="swipe-btn pass" onclick="swipeCard('left')">✕</button>
+          <button class="swipe-btn like" onclick="swipeCard('right')">♥</button>
+        </div>
+      </section>
+
+      <!-- List Section -->
+      <section class="list-section" id="listSection">
+        <div class="list-filters">
+          <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+          <button class="filter-btn" data-filter="coffee" onclick="setFilter('coffee')">☕ Coffee</button>
+          <button class="filter-btn" data-filter="meal" onclick="setFilter('meal')">🍜 Meal</button>
+          <button class="filter-btn" data-filter="study" onclick="setFilter('study')">📚 Study</button>
+        </div>
+        <div class="list-cards" id="listCards">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Messages Section -->
+      <section class="messages-section" id="messagesSection">
+        <div class="matches-list" id="matchesList">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Notification Container -->
+  <div class="notification-container" id="notificationContainer"></div>
+
+  <!-- Chat Modal -->
+  <div class="chat-modal" id="chatModal">
+    <div class="chat-header">
+      <button class="chat-back-btn" onclick="closeChat()">←</button>
+      <div class="chat-user-info">
+        <div class="chat-user-avatar">
+          <img id="chatUserAvatar" src="" alt="">
+        </div>
+        <div class="chat-user-details">
+          <div class="chat-user-name" id="chatUserName"></div>
+          <div class="chat-user-status" id="chatUserStatus">Online now</div>
+        </div>
+      </div>
+      <div class="chat-actions">
+        <button class="chat-action-btn" onclick="scheduleChat()">📅</button>
+        <button class="chat-action-btn" onclick="viewProfile()">👤</button>
+      </div>
+    </div>
+    <div class="quick-replies" id="quickReplies">
+      <button class="quick-reply" onclick="sendQuickReply('Hey! Great to match with you 👋')">Hey! 👋</button>
+      <button class="quick-reply" onclick="sendQuickReply('Want to grab coffee later?')">Coffee? ☕</button>
+      <button class="quick-reply" onclick="sendQuickReply('What are you working on?')">What are you working on?</button>
+      <button class="quick-reply" onclick="sendQuickReply('Free for lunch today?')">Lunch today? 🍜</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <!-- Populated by JS -->
+    </div>
+    <div class="chat-input-container">
+      <div class="chat-input-wrapper">
+        <textarea class="chat-input" id="chatInput" placeholder="Type a message..." rows="1" onkeypress="handleChatKeypress(event)"></textarea>
+        <button class="emoji-btn" onclick="toggleEmoji()">😊</button>
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>➤</button>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal-overlay" id="profileModal" onclick="closeProfileModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title">Your Profile</h2>
+        <button class="modal-close" onclick="closeProfileModal()">&times;</button>
+      </div>
+      <div class="modal-content">
+        <form class="profile-form" onsubmit="saveProfile(event)">
+          <div class="form-group">
+            <label class="form-label">Name</label>
+            <input type="text" class="form-input" id="profileName" value="Alice" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Background (Major/Year)</label>
+            <input type="text" class="form-input" id="profileBackground" value="Math & Anthropology • Junior" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bio</label>
+            <textarea class="form-input form-textarea" id="profileBio" required>Curious about the intersection of technology and tradition. Always down for deep conversations over coffee or exploring new food spots!</textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Interests</label>
+            <div class="interests-input">
+              <input type="checkbox" class="interest-checkbox" id="int1" checked>
+              <label class="interest-label" for="int1">AI & Tech</label>
+              <input type="checkbox" class="interest-checkbox" id="int2" checked>
+              <label class="interest-label" for="int2">Philosophy</label>
+              <input type="checkbox" class="interest-checkbox" id="int3" checked>
+              <label class="interest-label" for="int3">Food Culture</label>
+              <input type="checkbox" class="interest-checkbox" id="int4">
+              <label class="interest-label" for="int4">Music</label>
+              <input type="checkbox" class="interest-checkbox" id="int5">
+              <label class="interest-label" for="int5">Startups</label>
+              <input type="checkbox" class="interest-checkbox" id="int6" checked>
+              <label class="interest-label" for="int6">Spirituality</label>
+              <input type="checkbox" class="interest-checkbox" id="int7">
+              <label class="interest-label" for="int7">Art</label>
+              <input type="checkbox" class="interest-checkbox" id="int8">
+              <label class="interest-label" for="int8">Sports</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Current Project (optional)</label>
+            <input type="text" class="form-input" id="profileProject" value="Building an AI+mysticism product called '今日宜'">
+          </div>
+          <button type="submit" class="save-btn">Save Profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match Overlay -->
+  <div class="match-overlay" id="matchOverlay">
+    <h1 class="match-title">It's a Match! 🎉</h1>
+    <div class="match-avatars">
+      <div class="match-avatar">
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop&crop=face" alt="You">
+      </div>
+      <div class="match-avatar" id="matchAvatar">
+        <img src="" alt="Match">
+      </div>
+    </div>
+    <p class="match-message" id="matchMessage">You and <span id="matchName"></span> both want to connect!</p>
+    <div class="match-actions">
+      <button class="match-btn primary" onclick="startChatWithMatch()">Send a Message 💬</button>
+      <button class="match-btn secondary" onclick="closeMatch()">Keep Swiping</button>
+    </div>
+  </div>
+
+  <script>
+    // Mock user data with Columbia campus context
+    const mockUsers = [
+      {
+        id: 1,
+        name: "Jordan",
+        avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop&crop=face",
+        background: "Computer Science • Senior",
+        bio: "Building cool stuff and trying to understand how everything works. Love talking about tech, philosophy, and what makes good ramen.",
+        interests: ["AI & Tech", "Philosophy", "Gaming", "Startups"],
+        project: "Working on a ML research paper about interpretability",
+        mode: "coffee",
+        distance: "2 min",
+        location: [40.8075, -73.9626], // Butler Library area
+        matchScore: 94
+      },
+      {
+        id: 2,
+        name: "Maya",
+        avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop&crop=face",
+        background: "Philosophy & Econ • Junior",
+        bio: "Existentialist by day, foodie by night. Always hunting for the best dim sum spots and deep conversations.",
+        interests: ["Philosophy", "Food Culture", "Music", "Art"],
+        project: null,
+        mode: "meal",
+        distance: "5 min",
+        location: [40.8082, -73.9602], // Lerner Hall area
+        matchScore: 91
+      },
+      {
+        id: 3,
+        name: "Ethan",
+        avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop&crop=face",
+        background: "Data Science • Sophomore",
+        bio: "Numbers nerd who also loves art museums. Looking for study buddies or anyone who wants to debate about data ethics.",
+        interests: ["AI & Tech", "Art", "Startups", "Sports"],
+        project: "Building a campus events recommendation app",
+        mode: "study",
+        distance: "3 min",
+        location: [40.8068, -73.9639], // Mudd Building area
+        matchScore: 87
+      },
+      {
+        id: 4,
+        name: "Sophia",
+        avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop&crop=face",
+        background: "Anthropology • Senior",
+        bio: "Field researcher interested in digital communities and ritual practices. Coffee is my love language.",
+        interests: ["Philosophy", "Food Culture", "Spirituality", "Art"],
+        project: "Thesis on online spiritual communities",
+        mode: "coffee",
+        distance: "4 min",
+        location: [40.8089, -73.9612], // Knox Hall area
+        matchScore: 96
+      },
+      {
+        id: 5,
+        name: "Leo",
+        avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face",
+        background: "Applied Math • Junior",
+        bio: "Math + music = my whole personality. Currently obsessed with information theory and jazz improvisation.",
+        interests: ["AI & Tech", "Music", "Philosophy"],
+        project: null,
+        mode: "meal",
+        distance: "6 min",
+        location: [40.8095, -73.9590], // Wien Hall area
+        matchScore: 85
+      },
+      {
+        id: 6,
+        name: "Nina",
+        avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&h=400&fit=crop&crop=face",
+        background: "Sustainable Dev • Graduate",
+        bio: "Trying to save the planet one conversation at a time. Love discussing systems thinking over local coffee.",
+        interests: ["Startups", "Food Culture", "Philosophy"],
+        project: "Researching circular economy models",
+        mode: "coffee",
+        distance: "8 min",
+        location: [40.8055, -73.9650], // SIPA area
+        matchScore: 82
+      },
+      {
+        id: 7,
+        name: "Marcus",
+        avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=400&fit=crop&crop=face",
+        background: "Architecture • Senior",
+        bio: "Designing spaces that feel like home. Big on exploring neighborhoods and sketching in cafes.",
+        interests: ["Art", "Food Culture", "Music"],
+        project: "Designing a community center for Harlem",
+        mode: "study",
+        distance: "10 min",
+        location: [40.8100, -73.9575], // Avery Hall area
+        matchScore: 78
+      },
+      {
+        id: 8,
+        name: "Priya",
+        avatar: "https://images.unsplash.com/photo-1489424731084-a5d8b219a5bb?w=400&h=400&fit=crop&crop=face",
+        background: "Neuroscience • Junior",
+        bio: "Studying how brains work to understand why we do what we do. Meditation practitioner and chai enthusiast.",
+        interests: ["AI & Tech", "Spirituality", "Philosophy", "Sports"],
+        project: "Research on meditation and attention",
+        mode: "coffee",
+        distance: "7 min",
+        location: [40.8060, -73.9615], // Schermerhorn area
+        matchScore: 93
+      }
+    ];
+
+    // App state
+    let currentMode = 'coffee';
+    let currentTab = 'map';
+    let currentFilter = 'all';
+    let swipeIndex = 0;
+    let map = null;
+    let markers = [];
+    const userLocation = [40.8075, -73.9626]; // Columbia Library area
+
+    // Current user profile
+    let currentUser = {
+      name: "Alice",
+      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&fit=crop&crop=face",
+      background: "Math & Anthropology • Junior",
+      interests: ["AI & Tech", "Philosophy", "Food Culture", "Spirituality"]
+    };
+
+    // Matches and conversations state
+    let matches = [];
+    let conversations = {};
+    let currentChatUserId = null;
+    let lastMatchedUser = null;
+    let unreadCount = 0;
+
+    // Sample conversation starters for simulated responses
+    const responseTemplates = [
+      "Hey! So nice to match with you! 😊",
+      "Hi there! I saw we have similar interests!",
+      "Hey! I noticed you're into {interest}. That's awesome!",
+      "Hi! Would love to chat sometime. What are you up to today?",
+      "Hey! I'm actually at {location} right now if you want to meet up!",
+      "That sounds great! When works for you?",
+      "Absolutely! I'm free in about 30 mins",
+      "Haha that's so cool! I've been meaning to explore that more",
+      "Yes! I'd love to grab coffee. Do you know Blue Bottle nearby?",
+      "Perfect! See you there 🙌"
+    ];
+
+    const locationNames = ["Butler Library", "Lerner Hall", "Joe Coffee", "the Hungarian Pastry Shop", "Ferris Booth"];
+
+    // Initialize app
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      renderMapMatches();
+      renderSwipeCards();
+      renderListCards();
+      renderMatchesList();
+      initChatInput();
+      requestNotificationPermission();
+      
+      // Simulate some existing matches for demo
+      initDemoMatches();
+    });
+
+    // Request notification permission
+    function requestNotificationPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        // We'll use in-app notifications regardless, but request for future
+        Notification.requestPermission();
+      }
+    }
+
+    // Initialize demo matches
+    function initDemoMatches() {
+      // Add a couple pre-existing matches for demo
+      const demoMatches = [mockUsers[3], mockUsers[7]]; // Sophia and Priya
+      
+      demoMatches.forEach(user => {
+        matches.push({
+          ...user,
+          matchedAt: new Date(Date.now() - Math.random() * 86400000 * 3), // Random time in last 3 days
+          isOnline: Math.random() > 0.3
+        });
+        
+        // Add some demo conversation history
+        conversations[user.id] = [
+          {
+            id: 1,
+            senderId: user.id,
+            text: "Hey! So excited we matched! I saw you're interested in " + user.interests[0] + " too!",
+            timestamp: new Date(Date.now() - 86400000 * 2),
+            read: true
+          },
+          {
+            id: 2,
+            senderId: 'me',
+            text: "Hi! Yes, I'd love to chat about that sometime!",
+            timestamp: new Date(Date.now() - 86400000 * 2 + 3600000),
+            read: true
+          },
+          {
+            id: 3,
+            senderId: user.id,
+            text: "Are you free for coffee this week? I usually hang out at Joe Coffee ☕",
+            timestamp: new Date(Date.now() - 86400000),
+            read: user.id !== 3 // One unread message
+          }
+        ];
+      });
+      
+      // Make one conversation have an unread message
+      if (conversations[3]) {
+        conversations[3][conversations[3].length - 1].read = false;
+      }
+      
+      updateUnreadCount();
+      renderMatchesList();
+    }
+
+    // Initialize chat input auto-resize
+    function initChatInput() {
+      const input = document.getElementById('chatInput');
+      input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+        document.getElementById('sendBtn').disabled = !input.value.trim();
+      });
+    }
+
+    // Show notification
+    function showNotification(title, body, avatar, type = 'message', userId = null) {
+      const container = document.getElementById('notificationContainer');
+      
+      const notification = document.createElement('div');
+      notification.className = 'notification';
+      notification.innerHTML = `
+        ${avatar ? `
+          <div class="notification-icon">
+            <img src="${avatar}" alt="">
+          </div>
+        ` : `
+          <div class="notification-icon match-icon">💫</div>
+        `}
+        <div class="notification-content">
+          <div class="notification-title">${title}</div>
+          <div class="notification-body">${body}</div>
+          <div class="notification-time">Just now</div>
+        </div>
+        <button class="notification-close" onclick="dismissNotification(this.parentElement, event)">×</button>
+      `;
+      
+      if (userId) {
+        notification.onclick = (e) => {
+          if (!e.target.classList.contains('notification-close')) {
+            dismissNotification(notification);
+            openChat(userId);
+          }
+        };
+      }
+      
+      container.appendChild(notification);
+      
+      // Play sound (subtle)
+      playNotificationSound();
+      
+      // Auto dismiss after 5 seconds
+      setTimeout(() => {
+        if (notification.parentElement) {
+          dismissNotification(notification);
+        }
+      }, 5000);
+      
+      // Also try native notification if permitted
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        new Notification(title, {
+          body: body,
+          icon: avatar || '/favicon.ico'
+        });
+      }
+    }
+
+    function dismissNotification(notification, event) {
+      if (event) event.stopPropagation();
+      notification.classList.add('hiding');
+      setTimeout(() => notification.remove(), 300);
+    }
+
+    function playNotificationSound() {
+      // Create a subtle notification sound using Web Audio API
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = 800;
+        oscillator.type = 'sine';
+        gainNode.gain.value = 0.1;
+        
+        oscillator.start();
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+        oscillator.stop(audioContext.currentTime + 0.2);
+      } catch (e) {
+        // Audio not supported, fail silently
+      }
+    }
+
+    // Update unread count
+    function updateUnreadCount() {
+      unreadCount = 0;
+      Object.values(conversations).forEach(msgs => {
+        msgs.forEach(msg => {
+          if (msg.senderId !== 'me' && !msg.read) unreadCount++;
+        });
+      });
+      
+      const label = document.getElementById('messagesTabLabel');
+      if (unreadCount > 0) {
+        label.innerHTML = `Chats <span class="badge">${unreadCount}</span>`;
+      } else {
+        label.innerHTML = 'Chats';
+      }
+    }
+
+    // Render matches list
+    function renderMatchesList() {
+      const container = document.getElementById('matchesList');
+      
+      if (matches.length === 0) {
+        container.innerHTML = `
+          <div class="empty-matches">
+            <div class="empty-matches-icon">💫</div>
+            <h3 class="empty-matches-title">No matches yet</h3>
+            <p class="empty-matches-text">Start swiping to find people to chat with!</p>
+            <button class="start-swiping-btn" onclick="switchTab('swipe')">Start Discovering</button>
+          </div>
+        `;
+        return;
+      }
+      
+      // Sort by most recent message
+      const sortedMatches = [...matches].sort((a, b) => {
+        const aLastMsg = conversations[a.id]?.slice(-1)[0]?.timestamp || a.matchedAt;
+        const bLastMsg = conversations[b.id]?.slice(-1)[0]?.timestamp || b.matchedAt;
+        return new Date(bLastMsg) - new Date(aLastMsg);
+      });
+      
+      container.innerHTML = sortedMatches.map(match => {
+        const msgs = conversations[match.id] || [];
+        const lastMsg = msgs.slice(-1)[0];
+        const hasUnread = msgs.some(m => m.senderId !== 'me' && !m.read);
+        const unreadMsgCount = msgs.filter(m => m.senderId !== 'me' && !m.read).length;
+        
+        return `
+          <div class="match-chat-card ${hasUnread ? 'unread' : ''}" onclick="openChat(${match.id})">
+            <div class="match-chat-avatar">
+              <img src="${match.avatar}" alt="${match.name}">
+              ${match.isOnline ? '<div class="online-indicator"></div>' : ''}
+            </div>
+            <div class="match-chat-content">
+              <div class="match-chat-header">
+                <span class="match-chat-name">${match.name}</span>
+                <span class="match-chat-time">${lastMsg ? formatTime(lastMsg.timestamp) : formatTime(match.matchedAt)}</span>
+              </div>
+              <p class="match-chat-preview ${hasUnread ? 'unread' : ''}">
+                ${lastMsg ? (lastMsg.senderId === 'me' ? 'You: ' : '') + lastMsg.text : 'You matched! Say hi 👋'}
+              </p>
+            </div>
+            ${unreadMsgCount > 0 ? `<div class="unread-badge">${unreadMsgCount}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function formatTime(timestamp) {
+      const date = new Date(timestamp);
+      const now = new Date();
+      const diff = now - date;
+      
+      if (diff < 60000) return 'Just now';
+      if (diff < 3600000) return Math.floor(diff / 60000) + 'm';
+      if (diff < 86400000) return Math.floor(diff / 3600000) + 'h';
+      if (diff < 604800000) return Math.floor(diff / 86400000) + 'd';
+      return date.toLocaleDateString();
+    }
+
+    function formatMessageTime(timestamp) {
+      const date = new Date(timestamp);
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatMessageDate(timestamp) {
+      const date = new Date(timestamp);
+      const now = new Date();
+      const diff = now - date;
+      
+      if (diff < 86400000 && date.getDate() === now.getDate()) return 'Today';
+      if (diff < 172800000) return 'Yesterday';
+      return date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+    }
+
+    // Open chat
+    function openChat(userId) {
+      const user = matches.find(m => m.id === userId) || mockUsers.find(u => u.id === userId);
+      if (!user) return;
+      
+      currentChatUserId = userId;
+      
+      document.getElementById('chatUserAvatar').src = user.avatar;
+      document.getElementById('chatUserName').textContent = user.name;
+      document.getElementById('chatUserStatus').textContent = user.isOnline ? 'Online now' : 'Active recently';
+      
+      // Mark messages as read
+      if (conversations[userId]) {
+        conversations[userId].forEach(msg => msg.read = true);
+        updateUnreadCount();
+        renderMatchesList();
+      }
+      
+      renderChatMessages();
+      document.getElementById('chatModal').classList.add('active');
+      
+      // Show/hide quick replies based on conversation length
+      const msgs = conversations[userId] || [];
+      document.getElementById('quickReplies').style.display = msgs.length < 3 ? 'flex' : 'none';
+      
+      // Scroll to bottom
+      setTimeout(() => {
+        const container = document.getElementById('chatMessages');
+        container.scrollTop = container.scrollHeight;
+      }, 100);
+    }
+
+    function closeChat() {
+      document.getElementById('chatModal').classList.remove('active');
+      currentChatUserId = null;
+    }
+
+    function renderChatMessages() {
+      const container = document.getElementById('chatMessages');
+      const msgs = conversations[currentChatUserId] || [];
+      
+      if (msgs.length === 0) {
+        const user = matches.find(m => m.id === currentChatUserId);
+        container.innerHTML = `
+          <div class="chat-date-divider"><span>You matched!</span></div>
+          <div style="text-align: center; padding: 20px; color: var(--gray); font-size: 14px;">
+            Say something nice to start the conversation ✨
+          </div>
+        `;
+        return;
+      }
+      
+      let html = '';
+      let lastDate = null;
+      
+      msgs.forEach(msg => {
+        const msgDate = formatMessageDate(msg.timestamp);
+        if (msgDate !== lastDate) {
+          html += `<div class="chat-date-divider"><span>${msgDate}</span></div>`;
+          lastDate = msgDate;
+        }
+        
+        html += `
+          <div class="message ${msg.senderId === 'me' ? 'sent' : 'received'}">
+            <div class="message-bubble">${escapeHtml(msg.text)}</div>
+            <div class="message-time">${formatMessageTime(msg.timestamp)}</div>
+          </div>
+        `;
+      });
+      
+      container.innerHTML = html;
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function handleChatKeypress(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || !currentChatUserId) return;
+      
+      // Add message
+      if (!conversations[currentChatUserId]) {
+        conversations[currentChatUserId] = [];
+      }
+      
+      conversations[currentChatUserId].push({
+        id: Date.now(),
+        senderId: 'me',
+        text: text,
+        timestamp: new Date(),
+        read: true
+      });
+      
+      input.value = '';
+      input.style.height = 'auto';
+      document.getElementById('sendBtn').disabled = true;
+      
+      // Hide quick replies after first message
+      document.getElementById('quickReplies').style.display = 'none';
+      
+      renderChatMessages();
+      renderMatchesList();
+      
+      // Simulate typing and response
+      simulateResponse();
+    }
+
+    function sendQuickReply(text) {
+      const input = document.getElementById('chatInput');
+      input.value = text;
+      sendMessage();
+    }
+
+    function simulateResponse() {
+      // Show typing indicator
+      const container = document.getElementById('chatMessages');
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'typing-indicator';
+      typingDiv.innerHTML = '<span></span><span></span><span></span>';
+      container.appendChild(typingDiv);
+      container.scrollTop = container.scrollHeight;
+      
+      // Respond after delay
+      const delay = 1500 + Math.random() * 2000;
+      setTimeout(() => {
+        typingDiv.remove();
+        
+        const user = matches.find(m => m.id === currentChatUserId);
+        if (!user) return;
+        
+        // Pick a response
+        let response = responseTemplates[Math.floor(Math.random() * responseTemplates.length)];
+        response = response.replace('{interest}', user.interests[Math.floor(Math.random() * user.interests.length)]);
+        response = response.replace('{location}', locationNames[Math.floor(Math.random() * locationNames.length)]);
+        
+        const isChatOpen = document.getElementById('chatModal').classList.contains('active') && currentChatUserId === user.id;
+        
+        conversations[currentChatUserId].push({
+          id: Date.now(),
+          senderId: currentChatUserId,
+          text: response,
+          timestamp: new Date(),
+          read: isChatOpen // Only read if chat is open
+        });
+        
+        renderChatMessages();
+        renderMatchesList();
+        updateUnreadCount();
+        
+        // Show notification if chat is not open
+        if (!isChatOpen) {
+          showNotification(
+            user.name,
+            response,
+            user.avatar,
+            'message',
+            user.id
+          );
+        }
+      }, delay);
+    }
+
+    // Simulate random incoming messages from matches
+    function startMessageSimulation() {
+      setInterval(() => {
+        if (matches.length === 0) return;
+        if (Math.random() > 0.3) return; // 30% chance each interval
+        
+        // Pick a random match
+        const match = matches[Math.floor(Math.random() * matches.length)];
+        
+        // Don't message if chat with this user is open
+        if (currentChatUserId === match.id && document.getElementById('chatModal').classList.contains('active')) {
+          return;
+        }
+        
+        // Generate a random message
+        const messages = [
+          "Hey! Are you around? ☕",
+          "Just thinking about our last chat 😊",
+          "Free for a quick coffee?",
+          "Found this cool spot you might like!",
+          "How's your day going?",
+          "Want to grab lunch later?",
+          "I'm at the library if you want to study together 📚"
+        ];
+        
+        const message = messages[Math.floor(Math.random() * messages.length)];
+        
+        if (!conversations[match.id]) {
+          conversations[match.id] = [];
+        }
+        
+        conversations[match.id].push({
+          id: Date.now(),
+          senderId: match.id,
+          text: message,
+          timestamp: new Date(),
+          read: false
+        });
+        
+        updateUnreadCount();
+        renderMatchesList();
+        
+        // Show notification
+        showNotification(
+          match.name,
+          message,
+          match.avatar,
+          'message',
+          match.id
+        );
+      }, 30000); // Check every 30 seconds
+    }
+
+    // Start simulation after a delay
+    setTimeout(startMessageSimulation, 10000);
+
+    function toggleEmoji() {
+      // Simple emoji insertion for demo
+      const input = document.getElementById('chatInput');
+      const emojis = ['😊', '👋', '☕', '🍜', '✨', '🎉', '👍', '🙌', '💯', '❤️'];
+      input.value += emojis[Math.floor(Math.random() * emojis.length)];
+      input.focus();
+      document.getElementById('sendBtn').disabled = false;
+    }
+
+    function scheduleChat() {
+      alert('📅 Schedule feature coming soon!\n\nThis would let you propose a specific time to meet up.');
+    }
+
+    function viewProfile() {
+      const user = matches.find(m => m.id === currentChatUserId);
+      if (user) {
+        alert(`${user.name}\n${user.background}\n\n${user.bio}\n\nInterests: ${user.interests.join(', ')}`);
+      }
+    }
+
+    // Start chat with newly matched user
+    function startChatWithMatch() {
+      if (lastMatchedUser) {
+        closeMatch();
+        setTimeout(() => {
+          switchTab('messages');
+          setTimeout(() => openChat(lastMatchedUser.id), 300);
+        }, 300);
+      }
+    }
+
+    // Initialize app
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      renderMapMatches();
+      renderSwipeCards();
+      renderListCards();
+    });
+
+    // Initialize Leaflet map
+    function initMap() {
+      map = L.map('map', {
+        zoomControl: false
+      }).setView(userLocation, 16);
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        maxZoom: 19
+      }).addTo(map);
+
+      // Add user marker
+      const userIcon = L.divIcon({
+        className: 'custom-marker you',
+        html: `<img src="${currentUser.avatar}" alt="You">`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22]
+      });
+
+      L.marker(userLocation, { icon: userIcon })
+        .addTo(map)
+        .bindPopup('<div class="popup-content"><div class="popup-name">You</div><div class="popup-info">Available now</div></div>');
+
+      // Add top match markers
+      const topMatches = getTopMatches(5);
+      topMatches.forEach(user => {
+        addUserMarker(user);
+      });
+    }
+
+    function addUserMarker(user) {
+      const modeColors = {
+        coffee: '#FF8A7A',
+        meal: '#9AB585',
+        study: '#5A9AB8'
+      };
+
+      const icon = L.divIcon({
+        className: 'custom-marker',
+        html: `<img src="${user.avatar}" alt="${user.name}" style="border: 3px solid ${modeColors[user.mode]}">`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22]
+      });
+
+      const marker = L.marker(user.location, { icon: icon })
+        .addTo(map)
+        .bindPopup(`
+          <div class="popup-content">
+            <div class="popup-name">${user.name}</div>
+            <div class="popup-info">${user.background}</div>
+          </div>
+        `);
+
+      markers.push(marker);
+    }
+
+    // Matching algorithm
+    function calculateMatchScore(user) {
+      let score = user.matchScore;
+      
+      // Boost for shared interests
+      const sharedInterests = user.interests.filter(i => currentUser.interests.includes(i));
+      score += sharedInterests.length * 3;
+      
+      // Boost for same mode
+      if (user.mode === currentMode) {
+        score += 10;
+      }
+      
+      return Math.min(score, 99);
+    }
+
+    function getTopMatches(count) {
+      return [...mockUsers]
+        .map(u => ({ ...u, calculatedScore: calculateMatchScore(u) }))
+        .sort((a, b) => b.calculatedScore - a.calculatedScore)
+        .slice(0, count);
+    }
+
+    function getFilteredUsers() {
+      let users = [...mockUsers];
+      
+      if (currentFilter !== 'all') {
+        users = users.filter(u => u.mode === currentFilter);
+      }
+      
+      return users
+        .map(u => ({ ...u, calculatedScore: calculateMatchScore(u) }))
+        .sort((a, b) => b.calculatedScore - a.calculatedScore);
+    }
+
+    // Render functions
+    function renderMapMatches() {
+      const container = document.getElementById('mapMatches');
+      const matches = getTopMatches(5);
+      
+      document.getElementById('matchCount').textContent = `(${matches.length} nearby)`;
+      
+      container.innerHTML = matches.map(user => `
+        <div class="map-match-card" onclick="showUserDetail(${user.id})">
+          <div class="map-match-avatar">
+            <img src="${user.avatar}" alt="${user.name}">
+          </div>
+          <div class="map-match-name">${user.name}</div>
+          <div class="map-match-info">${user.distance} away</div>
+          <div class="map-match-mode">
+            <span class="mode-badge ${user.mode}">
+              ${user.mode === 'coffee' ? '☕ Coffee' : user.mode === 'meal' ? '🍜 Meal' : '📚 Study'}
+            </span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSwipeCards() {
+      const container = document.getElementById('swipeContainer');
+      const users = getFilteredUsers();
+      
+      if (swipeIndex >= users.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🌟</div>
+            <h3 class="empty-title">You've seen everyone!</h3>
+            <p class="empty-text">Check back later for new people</p>
+          </div>
+        `;
+        return;
+      }
+      
+      // Show current card and next card (for stacking effect)
+      const cardsToShow = users.slice(swipeIndex, swipeIndex + 2).reverse();
+      
+      container.innerHTML = cardsToShow.map((user, idx) => `
+        <div class="swipe-card" style="z-index: ${10 - idx}; transform: scale(${1 - idx * 0.05}) translateY(${idx * 10}px);">
+          <div class="swipe-card-image">
+            <img src="${user.avatar}" alt="${user.name}">
+            <div class="swipe-card-mode">
+              <span class="mode-badge ${user.mode}">
+                ${user.mode === 'coffee' ? '☕ Coffee' : user.mode === 'meal' ? '🍜 Meal' : '📚 Study'}
+              </span>
+            </div>
+          </div>
+          <div class="swipe-card-content">
+            <div class="swipe-card-header">
+              <h2 class="swipe-card-name">${user.name}</h2>
+              <span class="swipe-card-distance">📍 ${user.distance}</span>
+            </div>
+            <p class="swipe-card-background">${user.background}</p>
+            <p class="swipe-card-bio">${user.bio}</p>
+            <div class="swipe-card-interests">
+              ${user.interests.map(i => `<span class="interest-tag">${i}</span>`).join('')}
+            </div>
+            ${user.project ? `
+              <div class="swipe-card-project">
+                <div class="project-label">Currently Working On</div>
+                ${user.project}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderListCards() {
+      const container = document.getElementById('listCards');
+      const users = getFilteredUsers();
+      
+      container.innerHTML = users.map(user => `
+        <div class="list-card" onclick="showUserDetail(${user.id})">
+          <div class="list-card-avatar">
+            <img src="${user.avatar}" alt="${user.name}">
+          </div>
+          <div class="list-card-content">
+            <div class="list-card-header">
+              <span class="list-card-name">${user.name}</span>
+              <span class="list-card-distance">📍 ${user.distance}</span>
+            </div>
+            <p class="list-card-info">${user.background} • <span class="mode-badge ${user.mode}" style="display: inline; padding: 2px 6px; font-size: 11px;">${user.mode === 'coffee' ? '☕' : user.mode === 'meal' ? '🍜' : '📚'}</span></p>
+            <div class="list-card-interests">
+              ${user.interests.slice(0, 3).map(i => `<span class="interest-tag">${i}</span>`).join('')}
+            </div>
+            <div class="match-score">✨ ${user.calculatedScore}% match</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Interaction handlers
+    function switchTab(tab) {
+      currentTab = tab;
+      
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tab);
+      });
+      
+      document.getElementById('mapSection').classList.toggle('active', tab === 'map');
+      document.getElementById('swipeSection').classList.toggle('active', tab === 'swipe');
+      document.getElementById('listSection').classList.toggle('active', tab === 'list');
+      document.getElementById('messagesSection').classList.toggle('active', tab === 'messages');
+      
+      if (tab === 'map' && map) {
+        setTimeout(() => map.invalidateSize(), 100);
+      }
+      
+      if (tab === 'messages') {
+        renderMatchesList();
+      }
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+      
+      // Re-render with new mode priority
+      renderMapMatches();
+      renderSwipeCards();
+      renderListCards();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      
+      renderListCards();
+    }
+
+    function swipeCard(direction) {
+      const card = document.querySelector('.swipe-card');
+      if (!card) return;
+      
+      const users = getFilteredUsers();
+      const currentUser = users[swipeIndex];
+      
+      card.classList.add(direction === 'left' ? 'swiping-left' : 'swiping-right');
+      
+      setTimeout(() => {
+        if (direction === 'right' && Math.random() > 0.4) {
+          // 60% chance of match
+          showMatch(currentUser);
+        }
+        
+        swipeIndex++;
+        renderSwipeCards();
+      }, 300);
+    }
+
+    function showMatch(user) {
+      lastMatchedUser = user;
+      
+      // Add to matches if not already there
+      if (!matches.find(m => m.id === user.id)) {
+        matches.push({
+          ...user,
+          matchedAt: new Date(),
+          isOnline: Math.random() > 0.3
+        });
+        conversations[user.id] = [];
+        updateUnreadCount();
+        renderMatchesList();
+      }
+      
+      document.getElementById('matchAvatar').querySelector('img').src = user.avatar;
+      document.getElementById('matchName').textContent = user.name;
+      document.getElementById('matchOverlay').classList.add('active');
+      
+      // Show notification
+      showNotification(
+        "It's a Match! 🎉",
+        `You and ${user.name} both want to connect!`,
+        user.avatar,
+        'match',
+        user.id
+      );
+    }
+
+    function closeMatch() {
+      document.getElementById('matchOverlay').classList.remove('active');
+    }
+
+    function showUserDetail(userId) {
+      // In a real app, this would open a detailed profile view
+      const user = mockUsers.find(u => u.id === userId);
+      if (user) {
+        alert(`${user.name}\n\n${user.bio}\n\nInterests: ${user.interests.join(', ')}`);
+      }
+    }
+
+    function openProfileModal() {
+      document.getElementById('profileModal').classList.add('active');
+    }
+
+    function closeProfileModal(event) {
+      if (!event || event.target === event.currentTarget) {
+        document.getElementById('profileModal').classList.remove('active');
+      }
+    }
+
+    function saveProfile(event) {
+      event.preventDefault();
+      
+      currentUser.name = document.getElementById('profileName').value;
+      currentUser.background = document.getElementById('profileBackground').value;
+      
+      // Collect checked interests
+      const interests = [];
+      document.querySelectorAll('.interest-checkbox:checked').forEach(cb => {
+        interests.push(cb.nextElementSibling.textContent);
+      });
+      currentUser.interests = interests;
+      
+      closeProfileModal();
+      
+      // Re-render with updated profile
+      renderMapMatches();
+      renderSwipeCards();
+      renderListCards();
+    }
+
+    // Keyboard shortcuts for swiping
+    document.addEventListener('keydown', (e) => {
+      if (currentTab !== 'swipe') return;
+      
+      if (e.key === 'ArrowLeft') {
+        swipeCard('left');
+      } else if (e.key === 'ArrowRight') {
+        swipeCard('right');
+      }
+    });
+  </script>
+</body>
+</html>
